@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Регистрация — IT Service Desk{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card auth-card-wide glass-card">
+        <div class="auth-logo">
+            <div class="auth-logo-icon">
+                <i class="bi bi-person-plus"></i>
+            </div>
+            <h1 class="auth-title">Регистрация</h1>
+            <p class="auth-subtitle">Создайте аккаунт сотрудника</p>
+        </div>
+
+        <form method="post" novalidate class="auth-form">
+            {% csrf_token %}
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label"><i class="bi bi-person me-1"></i>{{ form.first_name.label }}</label>
+                    {% render_field form.first_name class="form-control" %}
+                    {% if form.first_name.errors %}<div class="text-danger small mt-1">{{ form.first_name.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label"><i class="bi bi-person me-1"></i>{{ form.last_name.label }}</label>
+                    {% render_field form.last_name class="form-control" %}
+                    {% if form.last_name.errors %}<div class="text-danger small mt-1">{{ form.last_name.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label"><i class="bi bi-at me-1"></i>{{ form.username.label }}</label>
+                    {% render_field form.username class="form-control" %}
+                    {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label"><i class="bi bi-envelope me-1"></i>{{ form.email.label }}</label>
+                    {% render_field form.email class="form-control" %}
+                    {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label"><i class="bi bi-building me-1"></i>{{ form.department.label }}</label>
+                    {% render_field form.department class="form-control" %}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label"><i class="bi bi-telephone me-1"></i>{{ form.phone.label }}</label>
+                    {% render_field form.phone class="form-control" %}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label"><i class="bi bi-lock me-1"></i>{{ form.password1.label }}</label>
+                    {% render_field form.password1 class="form-control" %}
+                    {% if form.password1.errors %}<div class="text-danger small mt-1">{{ form.password1.errors|join:", " }}</div>{% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label"><i class="bi bi-lock-fill me-1"></i>{{ form.password2.label }}</label>
+                    {% render_field form.password2 class="form-control" %}
+                    {% if form.password2.errors %}<div class="text-danger small mt-1">{{ form.password2.errors|join:", " }}</div>{% endif %}
+                </div>
+            </div>
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger py-2 mt-3">{{ form.non_field_errors|join:", " }}</div>
+            {% endif %}
+            <button type="submit" class="btn btn-primary btn-lg w-100 mt-4" id="btn-register">
+                <i class="bi bi-person-check me-2"></i>Создать аккаунт
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            Уже есть аккаунт? <a href="{% url 'accounts:login' %}">Войти</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

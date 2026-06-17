@@ -1,0 +1,65 @@
+[
+  {
+    "model": "tickets.category",
+    "pk": 1,
+    "fields": {
+      "name": "Компьютеры и периферия",
+      "description": "Проблемы с ПК, ноутбуками, мышками, клавиатурами и другой периферией",
+      "icon": "bi-pc-display"
+    }
+  },
+  {
+    "model": "tickets.category",
+    "pk": 2,
+    "fields": {
+      "name": "Сеть и интернет",
+      "description": "Нет подключения к сети, медленный интернет, Wi-Fi, VPN",
+      "icon": "bi-wifi"
+    }
+  },
+  {
+    "model": "tickets.category",
+    "pk": 3,
+    "fields": {
+      "name": "Принтеры и МФУ",
+      "description": "Проблемы с печатью, сканированием, копированием",
+      "icon": "bi-printer"
+    }
+  },
+  {
+    "model": "tickets.category",
+    "pk": 4,
+    "fields": {
+      "name": "Программное обеспечение",
+      "description": "Ошибки в программах, установка ПО, обновления, лицензии",
+      "icon": "bi-window"
+    }
+  },
+  {
+    "model": "tickets.category",
+    "pk": 5,
+    "fields": {
+      "name": "Учётные записи и доступ",
+      "description": "Проблемы с паролем, правами доступа, Active Directory",
+      "icon": "bi-person-lock"
+    }
+  },
+  {
+    "model": "tickets.category",
+    "pk": 6,
+    "fields": {
+      "name": "Телефония",
+      "description": "IP-телефония, гарнитуры, конференц-связь",
+      "icon": "bi-telephone"
+    }
+  },
+  {
+    "model": "tickets.category",
+    "pk": 7,
+    "fields": {
+      "name": "Другое",
+      "description": "Прочие IT-проблемы, не попадающие в другие категории",
+      "icon": "bi-question-circle"
+    }
+  }
+]

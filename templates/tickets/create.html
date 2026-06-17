@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Новая заявка — IT Service Desk{% endblock %}
+{% block page_title %}Новая заявка{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="glass-card p-4">
+            <div class="mb-4">
+                <h4 class="mb-1"><i class="bi bi-plus-circle me-2 text-primary"></i>Создать заявку</h4>
+                <p class="text-muted mb-0">Опишите вашу проблему как можно подробнее — это поможет нам быстрее решить её</p>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="{{ form.title.id_for_label }}" class="form-label fw-medium">
+                        <i class="bi bi-text-left me-1"></i>{{ form.title.label }} <span class="text-danger">*</span>
+                    </label>
+                    {% render_field form.title class="form-control form-control-lg" %}
+                    {% if form.title.errors %}<div class="text-danger small mt-1">{{ form.title.errors|join:", " }}</div>{% endif %}
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="{{ form.category.id_for_label }}" class="form-label fw-medium">
+                            <i class="bi bi-tag me-1"></i>{{ form.category.label }}
+                        </label>
+                        {% render_field form.category class="form-select" %}
+                    </div>
+                    <div class="col-md-6">
+                        <label for="{{ form.priority.id_for_label }}" class="form-label fw-medium">
+                            <i class="bi bi-flag me-1"></i>{{ form.priority.label }}
+                        </label>
+                        {% render_field form.priority class="form-select" id="priority-select" %}
+                    </div>
+                </div>
+
+                <!-- SLA info box -->
+                <div class="sla-info-box mb-3" id="sla-info">
+                    <i class="bi bi-clock me-2"></i>
+                    <span id="sla-text">Выберите приоритет для отображения SLA</span>
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.description.id_for_label }}" class="form-label fw-medium">
+                        <i class="bi bi-card-text me-1"></i>{{ form.description.label }} <span class="text-danger">*</span>
+                    </label>
+                    {% render_field form.description class="form-control" rows="6" %}
+                    {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors|join:", " }}</div>{% endif %}
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-medium">
+                        <i class="bi bi-paperclip me-1"></i>Прикрепить файлы
+                        <span class="text-muted fw-normal">(необязательно)</span>
+                    </label>
+                    <input type="file" name="files" class="form-control" multiple
+                           accept=".jpg,.jpeg,.png,.gif,.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt,.log">
+                    <div class="form-text">Допустимые форматы: изображения, PDF, DOC, XLS, ZIP, TXT</div>
+                </div>
+
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger mb-3">{{ form.non_field_errors|join:", " }}</div>
+                {% endif %}
+
+                <div class="d-flex gap-3">
+                    <button type="submit" class="btn btn-primary btn-lg px-4" id="btn-submit-ticket">
+                        <i class="bi bi-send me-2"></i>Отправить заявку
+                    </button>
+                    <a href="{% url 'dashboard:index' %}" class="btn btn-outline-secondary btn-lg">Отмена</a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Help tips -->
+        <div class="glass-card p-4 mt-4">
+            <h6 class="mb-3"><i class="bi bi-lightbulb me-2 text-warning"></i>Советы по заполнению</h6>
+            <ul class="list-unstyled mb-0 text-muted">
+                <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>Опишите когда и как возникла проблема</li>
+                <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>Укажите текст ошибки (если есть)</li>
+                <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>Прикрепите скриншот — это ускорит решение</li>
+                <li><i class="bi bi-check2 text-success me-2"></i>Укажите правильный приоритет — критический для блокирующих проблем</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const slaMap = {
+    'critical': '4 часа — критический приоритет',
+    'high': '8 часов — высокий приоритет',
+    'medium': '24 часа — средний приоритет',
+    'low': '72 часа — низкий приоритет',
+};
+document.getElementById('priority-select').addEventListener('change', function() {
+    const text = slaMap[this.value] || 'Выберите приоритет';
+    document.getElementById('sla-text').innerHTML = '<strong>SLA:</strong> ' + text;
+});
+// Trigger on load
+document.getElementById('priority-select').dispatchEvent(new Event('change'));
+</script>
+{% endblock %}

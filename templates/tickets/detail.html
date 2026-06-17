@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}#{{ ticket.pk }} — {{ ticket.title }} — IT Service Desk{% endblock %}
+{% block page_title %}Заявка #{{ ticket.pk }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Main content -->
+    <div class="col-lg-8">
+        <!-- Ticket header -->
+        <div class="glass-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h4 class="mb-1">{{ ticket.title }}</h4>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <span class="badge bg-{{ ticket.status_color }} badge-lg">{{ ticket.get_status_display }}</span>
+                        <span class="badge bg-{{ ticket.priority_color }}">
+                            <i class="bi bi-flag me-1"></i>{{ ticket.get_priority_display }}
+                        </span>
+                        {% if ticket.category %}
+                        <span class="badge bg-secondary">
+                            <i class="bi {{ ticket.category.icon }} me-1"></i>{{ ticket.category.name }}
+                        </span>
+                        {% endif %}
+                        {% if ticket.is_overdue %}
+                        <span class="badge bg-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>Просрочено по SLA</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if user.is_it_admin and ticket.status == 'new' and not ticket.assignee %}
+                <form method="post" action="{% url 'tickets:assign_me' ticket.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success btn-sm" id="btn-assign-me">
+                        <i class="bi bi-person-check me-1"></i>Взять в работу
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            <!-- SLA Bar -->
+            {% if ticket.sla_deadline and ticket.status not in 'resolved,closed' %}
+            <div class="sla-bar-wrapper mb-3">
+                <div class="d-flex justify-content-between small text-muted mb-1">
+                    <span><i class="bi bi-alarm me-1"></i>SLA дедлайн</span>
+                    <span class="{% if ticket.is_overdue %}text-danger{% endif %}">
+                        {% if ticket.is_overdue %}Просрочено!{% else %}до {{ ticket.sla_deadline|date:"d.m.Y H:i" }}{% endif %}
+                    </span>
+                </div>
+                <div class="progress" style="height:6px">
+                    <div class="progress-bar {% if ticket.is_overdue %}bg-danger{% elif ticket.sla_remaining_hours < 2 %}bg-warning{% else %}bg-success{% endif %}"
+                         style="width:{% if ticket.is_overdue %}100{% elif ticket.sla_remaining_hours is not None %}{{ ticket.sla_remaining_hours|floatformat:0 }}{% else %}0{% endif %}%"
+                         id="sla-progress"></div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="ticket-description">
+                {{ ticket.description|linebreaks }}
+            </div>
+        </div>
+
+        <!-- Attachments -->
+        {% if ticket.attachments.all %}
+        <div class="glass-card p-4 mb-4">
+            <h6 class="mb-3"><i class="bi bi-paperclip me-2"></i>Вложения ({{ ticket.attachments.count }})</h6>
+            <div class="attachments-grid">
+                {% for att in ticket.attachments.all %}
+                <a href="{{ att.file.url }}" target="_blank" class="attachment-item">
+                    <i class="bi bi-file-earmark me-2"></i>{{ att.filename }}
+                    <span class="text-muted small ms-auto">{{ att.uploaded_at|date:"d.m H:i" }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Comments -->
+        <div class="glass-card p-4 mb-4">
+            <h6 class="mb-4"><i class="bi bi-chat-dots me-2"></i>Комментарии</h6>
+
+            {% if comments %}
+            <div class="comments-list">
+                {% for comment in comments %}
+                <div class="comment-item {% if comment.is_internal %}comment-internal{% endif %}">
+                    <div class="comment-header">
+                        <div class="comment-avatar">
+                            {% if comment.author.avatar %}
+                                <img src="{{ comment.author.avatar.url }}" alt="">
+                            {% else %}
+                                {{ comment.author.initials }}
+                            {% endif %}
+                        </div>
+                        <div>
+                            <div class="comment-author">{{ comment.author.display_name }}</div>
+                            <div class="comment-date">{{ comment.created_at|date:"d.m.Y H:i" }}</div>
+                        </div>
+                        {% if comment.is_internal %}
+                        <span class="badge bg-warning text-dark ms-auto">
+                            <i class="bi bi-lock-fill me-1"></i>Внутренний
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="comment-body">{{ comment.body|linebreaks }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted text-center py-3"><i class="bi bi-chat-square me-2"></i>Нет комментариев</p>
+            {% endif %}
+
+            <!-- Add comment form -->
+            {% if ticket.status != 'closed' %}
+            <div class="mt-4 pt-4 border-top border-secondary">
+                <h6 class="mb-3"><i class="bi bi-plus-circle me-2"></i>Добавить комментарий</h6>
+                <form method="post" action="{% url 'tickets:add_comment' ticket.pk %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {% render_field comment_form.body class="form-control mb-2" %}
+                    {% if user.is_it_admin %}
+                    <div class="form-check mb-2">
+                        {{ comment_form.is_internal }}
+                        <label class="form-check-label small text-muted" for="{{ comment_form.is_internal.id_for_label }}">
+                            {{ comment_form.is_internal.label }}
+                        </label>
+                    </div>
+                    {% endif %}
+                    <div class="mb-2">
+                        <input type="file" name="files" class="form-control form-control-sm" multiple>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-add-comment">
+                        <i class="bi bi-send me-1"></i>Отправить
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Ticket info -->
+        <div class="glass-card p-4 mb-4">
+            <h6 class="mb-3"><i class="bi bi-info-circle me-2"></i>Информация</h6>
+            <dl class="ticket-meta-list">
+                <dt>Автор</dt>
+                <dd>
+                    <i class="bi bi-person me-1"></i>{{ ticket.author.display_name }}
+                    {% if ticket.author.department %}<br><span class="text-muted small">{{ ticket.author.department }}</span>{% endif %}
+                </dd>
+                <dt>Исполнитель</dt>
+                <dd>
+                    {% if ticket.assignee %}
+                    <i class="bi bi-person-check me-1 text-success"></i>{{ ticket.assignee.display_name }}
+                    {% else %}
+                    <span class="text-muted">Не назначен</span>
+                    {% endif %}
+                </dd>
+                <dt>Создана</dt>
+                <dd>{{ ticket.created_at|date:"d.m.Y H:i" }}</dd>
+                <dt>Обновлена</dt>
+                <dd>{{ ticket.updated_at|date:"d.m.Y H:i" }}</dd>
+                {% if ticket.resolved_at %}
+                <dt>Закрыта</dt>
+                <dd>{{ ticket.resolved_at|date:"d.m.Y H:i" }}</dd>
+                {% endif %}
+                <dt>SLA дедлайн</dt>
+                <dd class="{% if ticket.is_overdue %}text-danger{% endif %}">
+                    {% if ticket.sla_deadline %}{{ ticket.sla_deadline|date:"d.m.Y H:i" }}{% else %}—{% endif %}
+                </dd>
+            </dl>
+        </div>
+
+        <!-- IT Admin: Update form -->
+        {% if user.is_it_admin and update_form %}
+        <div class="glass-card p-4 mb-4">
+            <h6 class="mb-3"><i class="bi bi-sliders me-2"></i>Управление заявкой</h6>
+            <form method="post" action="{% url 'tickets:update_status' ticket.pk %}">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label small">{{ update_form.status.label }}</label>
+                    {% render_field update_form.status class="form-select form-select-sm" %}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">{{ update_form.priority.label }}</label>
+                    {% render_field update_form.priority class="form-select form-select-sm" %}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">{{ update_form.assignee.label }}</label>
+                    {% render_field update_form.assignee class="form-select form-select-sm" %}
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm w-100" id="btn-update-ticket">
+                    <i class="bi bi-save me-1"></i>Сохранить изменения
+                </button>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- History -->
+        {% if history %}
+        <div class="glass-card p-4">
+            <h6 class="mb-3"><i class="bi bi-clock-history me-2"></i>История изменений</h6>
+            <div class="history-timeline">
+                {% for entry in history %}
+                <div class="history-item">
+                    <div class="history-dot"></div>
+                    <div class="history-content">
+                        <div class="text-muted small">{{ entry.changed_at|date:"d.m.Y H:i" }}</div>
+                        <div class="small">
+                            <strong>{{ entry.changed_by.display_name }}</strong> изменил статус:
+                            <span class="text-muted">{{ entry.get_old_status_display }}</span>
+                            → <span class="text-white">{{ entry.get_new_status_display }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

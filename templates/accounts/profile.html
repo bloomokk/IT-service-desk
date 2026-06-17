@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Профиль — IT Service Desk{% endblock %}
+{% block page_title %}Мой профиль{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="glass-card p-4 text-center">
+            <div class="profile-avatar mb-3">
+                {% if user.avatar %}
+                    <img src="{{ user.avatar.url }}" alt="{{ user.display_name }}" class="profile-avatar-img">
+                {% else %}
+                    <div class="profile-avatar-placeholder">{{ user.initials }}</div>
+                {% endif %}
+            </div>
+            <h4 class="mb-1">{{ user.display_name }}</h4>
+            <span class="badge {% if user.is_it_admin %}bg-warning text-dark{% else %}bg-primary{% endif %} mb-2">
+                {% if user.is_it_admin %}<i class="bi bi-tools me-1"></i>IT Administrator{% else %}<i class="bi bi-person me-1"></i>Сотрудник{% endif %}
+            </span>
+            {% if user.department %}
+            <p class="text-muted mb-1"><i class="bi bi-building me-1"></i>{{ user.department }}</p>
+            {% endif %}
+            {% if user.phone %}
+            <p class="text-muted mb-1"><i class="bi bi-telephone me-1"></i>{{ user.phone }}</p>
+            {% endif %}
+            <p class="text-muted mb-0"><i class="bi bi-envelope me-1"></i>{{ user.email|default:"—" }}</p>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="glass-card p-4">
+            <h5 class="mb-4"><i class="bi bi-pencil-square me-2"></i>Редактировать профиль</h5>
+            <form method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">{{ form.first_name.label }}</label>
+                        {% render_field form.first_name class="form-control" %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">{{ form.last_name.label }}</label>
+                        {% render_field form.last_name class="form-control" %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">{{ form.email.label }}</label>
+                        {% render_field form.email class="form-control" %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">{{ form.department.label }}</label>
+                        {% render_field form.department class="form-control" %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">{{ form.phone.label }}</label>
+                        {% render_field form.phone class="form-control" %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">{{ form.avatar.label }}</label>
+                        {% render_field form.avatar class="form-control" %}
+                    </div>
+                </div>
+                {% if form.errors %}
+                    <div class="alert alert-danger mt-3 py-2">Проверьте правильность заполнения полей.</div>
+                {% endif %}
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary" id="btn-save-profile">
+                        <i class="bi bi-save me-1"></i>Сохранить изменения
+                    </button>
+                    <a href="{% url 'dashboard:index' %}" class="btn btn-outline-secondary">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

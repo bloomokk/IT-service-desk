@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block title %}Заявки — IT Service Desk{% endblock %}
+{% block page_title %}Заявки{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="glass-card p-3 mb-4">
+    <form method="get" id="filter-form" class="row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+            <div class="input-group">
+                <span class="input-group-text bg-transparent border-secondary">
+                    <i class="bi bi-search text-muted"></i>
+                </span>
+                <input type="text" name="q" value="{{ search_query }}" class="form-control border-secondary"
+                       placeholder="Поиск по номеру, теме, автору..." id="search-input">
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <select name="status" class="form-select border-secondary" id="filter-status">
+                <option value="">Все статусы</option>
+                {% for val, label in status_choices %}
+                <option value="{{ val }}" {% if val == current_status %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <select name="priority" class="form-select border-secondary" id="filter-priority">
+                <option value="">Все приоритеты</option>
+                {% for val, label in priority_choices %}
+                <option value="{{ val }}" {% if val == current_priority %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <select name="category" class="form-select border-secondary" id="filter-category">
+                <option value="">Все категории</option>
+                {% for cat in categories %}
+                <option value="{{ cat.pk }}" {% if cat.pk|stringformat:"s" == current_category %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1" id="btn-filter">
+                    <i class="bi bi-funnel me-1"></i>Найти
+                </button>
+                <a href="{% url 'tickets:list' %}" class="btn btn-outline-secondary" title="Сбросить">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Table -->
+<div class="glass-card">
+    <div class="d-flex justify-content-between align-items-center p-3 border-bottom border-secondary">
+        <span class="text-muted small">
+            Найдено: <strong class="text-white">{{ page_obj.paginator.count }}</strong> заявок
+        </span>
+        <div class="d-flex gap-2 align-items-center">
+            <span class="text-muted small me-2">Сортировка:</span>
+            <select class="form-select form-select-sm border-secondary" style="width:auto" id="sort-select"
+                    onchange="applySort(this.value)">
+                <option value="-created_at" {% if current_sort == '-created_at' %}selected{% endif %}>Новые сначала</option>
+                <option value="created_at" {% if current_sort == 'created_at' %}selected{% endif %}>Старые сначала</option>
+                <option value="-priority" {% if current_sort == '-priority' %}selected{% endif %}>Приоритет ↑</option>
+                <option value="status" {% if current_sort == 'status' %}selected{% endif %}>По статусу</option>
+            </select>
+        </div>
+    </div>
+
+    {% if page_obj.object_list %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="tickets-table">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width:60px">#</th>
+                    <th>Тема</th>
+                    {% if user.is_it_admin %}<th>Автор</th>{% endif %}
+                    <th>Категория</th>
+                    <th style="width:110px">Приоритет</th>
+                    <th style="width:110px">Статус</th>
+                    {% if user.is_it_admin %}<th>Исполнитель</th>{% endif %}
+                    <th style="width:120px">Дата</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in page_obj %}
+                <tr class="clickable-row" data-href="{% url 'tickets:detail' ticket.pk %}">
+                    <td class="text-muted fw-medium">#{{ ticket.pk }}</td>
+                    <td>
+                        <a href="{% url 'tickets:detail' ticket.pk %}" class="text-decoration-none">
+                            {{ ticket.title|truncatechars:60 }}
+                        </a>
+                        {% if ticket.is_overdue %}
+                        <span class="badge bg-danger ms-1" title="Просрочено по SLA"><i class="bi bi-exclamation-triangle-fill"></i></span>
+                        {% endif %}
+                        {% if ticket.attachments.count %}
+                        <span class="badge bg-secondary ms-1" title="{{ ticket.attachments.count }} вложений">
+                            <i class="bi bi-paperclip"></i>
+                        </span>
+                        {% endif %}
+                    </td>
+                    {% if user.is_it_admin %}
+                    <td class="text-muted small">
+                        {{ ticket.author.display_name }}
+                        {% if ticket.author.department %}<br><span class="text-muted" style="font-size:0.75rem">{{ ticket.author.department }}</span>{% endif %}
+                    </td>
+                    {% endif %}
+                    <td class="text-muted small">
+                        {% if ticket.category %}
+                        <i class="bi {{ ticket.category.icon }} me-1"></i>{{ ticket.category.name }}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td><span class="badge bg-{{ ticket.priority_color }}">{{ ticket.get_priority_display }}</span></td>
+                    <td><span class="badge bg-{{ ticket.status_color }}">{{ ticket.get_status_display }}</span></td>
+                    {% if user.is_it_admin %}
+                    <td class="text-muted small">
+                        {% if ticket.assignee %}
+                        <i class="bi bi-person-check me-1 text-success"></i>{{ ticket.assignee.display_name }}
+                        {% else %}
+                        <span class="text-muted"><i class="bi bi-dash"></i></span>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                    <td class="text-muted small">{{ ticket.created_at|date:"d.m.Y" }}<br>{{ ticket.created_at|date:"H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="d-flex justify-content-center p-3">
+        <nav>
+            <ul class="pagination pagination-sm mb-0">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search_query }}&status={{ current_status }}&priority={{ current_priority }}&category={{ current_category }}&sort={{ current_sort }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                <li class="page-item {% if num == page_obj.number %}active{% endif %}">
+                    <a class="page-link" href="?page={{ num }}&q={{ search_query }}&status={{ current_status }}&priority={{ current_priority }}&category={{ current_category }}&sort={{ current_sort }}">{{ num }}</a>
+                </li>
+                {% endfor %}
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search_query }}&status={{ current_status }}&priority={{ current_priority }}&category={{ current_category }}&sort={{ current_sort }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state py-5">
+        <i class="bi bi-search" style="font-size:3rem"></i>
+        <p class="mt-2">Заявки не найдены</p>
+        {% if search_query or current_status or current_priority %}
+        <a href="{% url 'tickets:list' %}" class="btn btn-outline-secondary btn-sm">Сбросить фильтры</a>
+        {% else %}
+        <a href="{% url 'tickets:create' %}" class="btn btn-primary btn-sm">Создать первую заявку</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function applySort(val) {
+    const url = new URL(window.location);
+    url.searchParams.set('sort', val);
+    window.location = url.toString();
+}
+</script>
+{% endblock %}

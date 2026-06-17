@@ -1,0 +1,142 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="IT Service Desk — система управления заявками для системных администраторов предприятия">
+    <title>{% block title %}IT Service Desk{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/css/bootstrap-icons.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/main.css' %}?v=3">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<!-- Sidebar -->
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="sidebar-brand">
+            <i class="bi bi-shield-check"></i>
+            <span class="brand-text">IT Service Desk</span>
+        </div>
+        <button class="sidebar-toggle-btn" id="sidebarToggle" aria-label="Свернуть меню">
+            <i class="bi bi-layout-sidebar-reverse"></i>
+        </button>
+    </div>
+
+    <div class="sidebar-user">
+        <div class="user-avatar">
+            {% if user.avatar %}
+                <img src="{{ user.avatar.url }}" alt="{{ user.display_name }}">
+            {% else %}
+                <span class="avatar-initials">{{ user.initials }}</span>
+            {% endif %}
+        </div>
+        <div class="user-info">
+            <div class="user-name">{{ user.display_name }}</div>
+            <div class="user-role-badge {% if user.is_it_admin %}badge-admin{% else %}badge-employee{% endif %}">
+                {% if user.is_it_admin %}<i class="bi bi-tools"></i> IT Admin{% else %}<i class="bi bi-person"></i> Сотрудник{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div class="nav-section-label">Главная</div>
+        <a href="{% url 'dashboard:index' %}" class="nav-item {% if request.resolver_match.app_name == 'dashboard' %}active{% endif %}">
+            <i class="bi bi-speedometer2"></i>
+            <span>Дашборд</span>
+        </a>
+
+        <div class="nav-section-label">Заявки</div>
+        <a href="{% url 'tickets:list' %}" class="nav-item {% if request.resolver_match.url_name == 'list' %}active{% endif %}">
+            <i class="bi bi-ticket-perforated"></i>
+            <span>Все заявки</span>
+        </a>
+        <a href="{% url 'tickets:create' %}" class="nav-item {% if request.resolver_match.url_name == 'create' %}active{% endif %}">
+            <i class="bi bi-plus-circle"></i>
+            <span>Новая заявка</span>
+        </a>
+
+        {% if user.is_it_admin %}
+        <div class="nav-section-label">IT-управление</div>
+        <a href="{% url 'tickets:kanban' %}" class="nav-item {% if request.resolver_match.url_name == 'kanban' %}active{% endif %}">
+            <i class="bi bi-kanban"></i>
+            <span>Kanban-доска</span>
+        </a>
+        {% endif %}
+
+        <div class="nav-section-label">Аккаунт</div>
+        <a href="{% url 'accounts:profile' %}" class="nav-item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+            <i class="bi bi-person-circle"></i>
+            <span>Профиль</span>
+        </a>
+        <a href="{% url 'accounts:logout' %}" class="nav-item nav-item-danger">
+            <i class="bi bi-box-arrow-left"></i>
+            <span>Выйти</span>
+        </a>
+    </nav>
+</div>
+
+<!-- Main Content -->
+<div class="main-content" id="mainContent">
+    <!-- Top Bar -->
+    <header class="topbar">
+        <button class="topbar-mobile-toggle" id="mobileToggle" aria-label="Меню">
+            <i class="bi bi-list"></i>
+        </button>
+        <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+        <div class="topbar-actions">
+            <a href="{% url 'tickets:create' %}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>Новая заявка
+            </a>
+        </div>
+    </header>
+
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index:9999">
+        {% for message in messages %}
+        <div class="toast align-items-center text-bg-{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}info{% endif %} border-0 show"
+             role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="4000" data-bs-autohide="true">
+            <div class="d-flex">
+                <div class="toast-body">
+                    <i class="bi bi-{% if message.tags == 'error' %}exclamation-triangle{% elif message.tags == 'success' %}check-circle{% elif message.tags == 'warning' %}exclamation-circle{% else %}info-circle{% endif %} me-2"></i>
+                    {{ message }}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Закрыть"></button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Page Content -->
+    <main class="page-content">
+{% else %}
+<!-- Not authenticated: full page -->
+<main>
+    {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible m-3" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+{% endif %}
+
+        {% block content %}{% endblock %}
+
+{% if user.is_authenticated %}
+    </main>
+</div>
+
+<!-- Sidebar Overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+{% else %}
+</main>
+{% endif %}
+
+<script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/main.js' %}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>
